@@ -24,18 +24,18 @@ export class EventsController {
   findAll() {
     return this.eventsService.findAll();
   }
+  @Public()
+  @Get('count')
+  async count() {
+    const count = await this.eventsService.count();
+    return { total: count };
+  }
 // get single event by id
   @Public()
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.eventsService.findOne(id);
   }
-  @Get('count')
-  async count() {
-    const count = await this.eventsService.count();
-    return { total: count };
-  }
-
   @UseGuards(JwtAuthGuard)
   @Get('creator/:id')
   findByCreator(@Param('id') creatorId: string) {

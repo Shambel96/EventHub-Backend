@@ -13,6 +13,7 @@ import { CommentsService } from './comments.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { UpdateCommentDto } from './dto/update-comment.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { Public } from '../common/decorators/public.decorator';
 
 @Controller('comments')
 export class CommentsController {
@@ -28,11 +29,13 @@ export class CommentsController {
     return this.commentsService.create(req.user.id, eventId, createCommentDto);
   }
 
+  @Public()
   @Get('event/:eventId')
   findAllByEvent(@Param('eventId') eventId: string) {
     return this.commentsService.findAllByEvent(eventId);
   }
 
+  @Public()
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.commentsService.findOne(id);

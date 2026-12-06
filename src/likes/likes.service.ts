@@ -5,6 +5,14 @@ import { PrismaService } from '../prisma/prisma.service';
 export class LikesService {
   constructor(private prisma: PrismaService) {}
 
+  async findMine(userId: string) {
+    const likes = await this.prisma.like.findMany({
+      where: { userId },
+      select: { eventId: true },
+    });
+    return likes.map(({ eventId }) => eventId);
+  }
+
   async toggleLike(userId: string, eventId: string) {
     const event = await this.prisma.event.findUnique({
       where: { id: eventId },

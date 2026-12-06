@@ -5,6 +5,14 @@ import { PrismaService } from '../prisma/prisma.service';
 export class BookmarksService {
   constructor(private prisma: PrismaService) {}
 
+  async findMine(userId: string) {
+    const bookmarks = await this.prisma.bookmark.findMany({
+      where: { userId },
+      select: { eventId: true },
+    });
+    return bookmarks.map(({ eventId }) => eventId);
+  }
+
   async toggleBookmark(userId: string, eventId: string) {
     // Check if event exists first
     const event = await this.prisma.event.findUnique({

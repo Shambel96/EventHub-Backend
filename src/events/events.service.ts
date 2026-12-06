@@ -9,9 +9,11 @@ export class EventsService {
   constructor(private prisma: PrismaService) {}
 
   private readonly eventDetailsInclude = {
-    creator: true,
+    creator: { select: { id: true, name: true, role: true, avatarUrl: true } },
     category: true,
     images: true,
+    steps: { orderBy: { stepOrder: 'asc' as const } },
+    _count: { select: { likes: true, comments: true, bookmarks: true, ratings: true } },
     amenities: {
       include: {
         amenity: {
@@ -34,7 +36,10 @@ export class EventsService {
   async findOne(id: string) {
     const event = await this.prisma.event.findUnique({
       where: { id },
-      include: { creator: true, category: true, amenities: true, images: true },
+      include: {
+        ...this.eventDetailsInclude,
+        amenities: { include: { amenity: { select: { id: true, name: true } } } },
+      },
     });
 
     if (!event) {
