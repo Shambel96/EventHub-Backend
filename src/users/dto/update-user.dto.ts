@@ -3,6 +3,10 @@ import { IsOptional, IsString, IsEmail, MinLength, IsUrl } from 'class-validator
 export class UpdateUserDto {
   @IsOptional()
   @IsString()
+  bio?: string;
+
+  @IsOptional()
+  @IsString()
   @MinLength(2)
   name?: string;
 
