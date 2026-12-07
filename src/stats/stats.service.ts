@@ -27,13 +27,13 @@ export class StatsService {
   }
 
   async getPlatformStats() {
-    // Example analytics aggregation
     const totalEvents = await this.prisma.event.count();
     const totalComments = await this.prisma.comment.count();
     const totalLikes = await this.prisma.like.count();
 
     return {
       totalEvents,
+      monthlyAttendees: null,
       totalComments,
       totalLikes,
     };
