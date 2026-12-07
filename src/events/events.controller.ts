@@ -5,6 +5,7 @@ import {
   Req,
   Get,
   Param,
+  Query,
   Patch,
   Delete,
   UseGuards,
@@ -13,6 +14,7 @@ import {
 import { EventsService } from './events.service';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
+import { EventPageQueryDto } from './dto/event-page-query.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import {Public} from '../common/decorators/public.decorator';
@@ -24,6 +26,13 @@ export class EventsController {
   findAll() {
     return this.eventsService.findAll();
   }
+
+  @Public()
+  @Get('paginated')
+  findPage(@Query() query: EventPageQueryDto) {
+    return this.eventsService.findPage(query);
+  }
+
   @Public()
   @Get('count')
   async count() {
