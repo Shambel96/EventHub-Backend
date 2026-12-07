@@ -29,6 +29,7 @@ export class EventImagesController {
       eventId,
       req.user.id,
       files.images || [],
+      req.user.role,
     );
     return images;
   }
@@ -36,24 +37,30 @@ export class EventImagesController {
 @Patch(':imageId/featured')
 @UseGuards(JwtAuthGuard)
 setFeatured(
+  @Param('eventId') eventId: string,
   @Param('imageId') imageId: string,
   @Req() req,
 ) {
   return this.eventImagesService.setFeaturedImage(
     imageId,
     req.user.id,
+    eventId,
+    req.user.role,
   );
 }
 
 @Delete(':imageId')
 @UseGuards(JwtAuthGuard)
 deleteImage(
+  @Param('eventId') eventId: string,
   @Param('imageId') imageId: string,
   @Req() req,
 ) {
   return this.eventImagesService.deleteImage(
     imageId,
     req.user.id,
+    eventId,
+    req.user.role,
   );
 }
 }
