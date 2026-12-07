@@ -217,3 +217,11 @@ enum UserStatus {
 }
 
 
+
+model RevokedSession {
+  id        String   @id
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("revoked_sessions")
+}
