@@ -25,9 +25,11 @@ export class EmailService {
    * Sends a beautifully formatted password reset email.
    */
   async sendPasswordResetEmail(to: string, resetToken: string): Promise<boolean> {
-    const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3001';
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
     // This is the link the user will click in their email
-    const resetLink = `${frontendUrl.replace(/\/$/, '')}/auth/reset-password?token=${resetToken}`;
+    const resetUrl = new URL('/auth/reset-password', frontendUrl);
+    resetUrl.searchParams.set('token', resetToken);
+    const resetLink = resetUrl.toString();
 
     this.logger.log(`Attempting to send reset email to: ${to}`);
 
