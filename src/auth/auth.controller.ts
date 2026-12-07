@@ -1,11 +1,11 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, UseGuards, Req, Get, Query, BadRequestException, } from '@nestjs/common';
+import { Controller, Post, Body, HttpCode, HttpStatus, Get, Query, BadRequestException, } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { LoginDto } from './dto/login.dto';
 import { Public } from '../common/decorators/public.decorator';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('auth')
 export class AuthController {
@@ -68,12 +68,10 @@ async verifyEmail(@Query('token') token: string, @Query('email') email: string) 
 
   return this.authService.verifyEmail(token, email);
 }
-@UseGuards(JwtAuthGuard)
-@Post('logout')
-async logout() {
-  return {
-    success: true,
-    message: 'Logged out successfully',
-  };
-}
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  async logout(@CurrentUser() session: { sessionId: string; expiresAt: Date }) {
+    await this.authService.logout(session.sessionId, session.expiresAt);
+    return { success: true, message: 'Logged out successfully' };
+  }
 }
