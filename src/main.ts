@@ -4,8 +4,13 @@ import { ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  const frontendOrigins = [
+    'http://localhost:3000',
+    'http://localhost:3001',
+    ...(process.env.FRONTEND_ORIGIN?.split(',').map((origin) => origin.trim()).filter(Boolean) ?? []),
+  ];
   app.enableCors({
-    origin: process.env.FRONTEND_ORIGIN || 'http://localhost:3001',
+    origin: frontendOrigins,
     credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
@@ -17,7 +22,7 @@ async function bootstrap() {
     }),
   );
 
-  const port = Number(process.env.PORT) || 3000;
+  const port = Number(process.env.PORT) || 5000;
   await app.listen(port);
   console.log(`Application is running on: ${port}`);
 }
