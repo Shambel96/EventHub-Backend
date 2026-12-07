@@ -157,9 +157,19 @@ async signup(createUserDto: CreateUserDto) {
     this.logger.log(`[ResetPassword] Password successfully changed for user ID: ${resetRecord.userId}`);
   }
 
+  async logout(sessionId: string, expiresAt: Date) {
+    await this.prisma.$transaction([
+      this.prisma.$executeRaw`DELETE FROM "revoked_sessions" WHERE "expiresAt" <= NOW()`,
+      this.prisma.$executeRaw`
+        INSERT INTO "revoked_sessions" ("id", "expiresAt") VALUES (${sessionId}, ${expiresAt})
+        ON CONFLICT ("id") DO NOTHING
+      `,
+    ]);
+  }
+
   private generateToken(user: any): string {
     const payload = { sub: user.id, email: user.email, role: user.role };
-    return this.jwtService.sign(payload);
+    return this.jwtService.sign(payload, { jwtid: crypto.randomUUID() });
   }
 
   async verifyEmail(token: string, email: string) {
