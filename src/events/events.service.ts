@@ -81,7 +81,7 @@ async create(userId: string, dto: CreateEventDto) {
 }
 
 
-async update(eventId: string, userId: string, dto: UpdateEventDto) {
+async update(eventId: string, userId: string, dto: UpdateEventDto, role?: string) {
   const event = await this.prisma.event.findUnique({
     where: { id: eventId },
   });
@@ -91,22 +91,24 @@ async update(eventId: string, userId: string, dto: UpdateEventDto) {
   }
 
   // 🔐 Ownership check
-  if (event.creatorId !== userId) {
+  if (event.creatorId !== userId && role !== 'ADMIN') {
     throw new ForbiddenException('You are not allowed to edit this event');
   }
 
+  const { amenityIds, ...fields } = dto;
   return this.prisma.event.update({
     where: { id: eventId },
     data: {
-      ...dto,
-      startDate: dto.startDate ? new Date(dto.startDate) : undefined,
-      endDate: dto.endDate ? new Date(dto.endDate) : undefined,
+      ...fields,
+      amenities: amenityIds && { deleteMany: {}, create: amenityIds.map(amenityId => ({ amenityId })) },
+      startDate: dto.startDate ? new Date(dto.startDate) : dto.startDate,
+      endDate: dto.endDate ? new Date(dto.endDate) : dto.endDate,
     },
     include: this.eventDetailsInclude,
   });
 }
 
-async remove(eventId: string, userId: string) {
+async remove(eventId: string, userId: string, role?: string) {
   const event = await this.prisma.event.findUnique({
     where: { id: eventId },
   });
@@ -115,7 +117,7 @@ async remove(eventId: string, userId: string) {
     throw new NotFoundException('Event not found');
   }
 
-  if (event.creatorId !== userId) {
+  if (event.creatorId !== userId && role !== 'ADMIN') {
     throw new ForbiddenException('You are not allowed to delete this event');
   }
 
