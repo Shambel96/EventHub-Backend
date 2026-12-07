@@ -19,7 +19,7 @@ import { EmailService } from '../email/email.service';
       useFactory: (config: ConfigService) => ({
         secret: config.get<string>('JWT_SECRET'),
         signOptions: { 
-          expiresIn: config.get<string>('JWT_EXPIRES_IN') as any || '1min',
+          expiresIn: config.get<string>('JWT_EXPIRES_IN') as any || '7d',
         },
       }),
     }),
