@@ -410,12 +410,12 @@ If you are initializing a fresh development database without existing migrations
 npm run start:dev
 ```
 
-The current application bootstrap configures the server to listen on port `3000`.
+The current application bootstrap configures the server to listen on port `5000` by default. Set `PORT` to override it.
 
 Once the server starts, the base address is:
 
 ```text
-http://localhost:3000
+http://localhost:5000
 ```
 
 The exact API routes depend on the implemented controllers and any route prefixes configured in the application.
