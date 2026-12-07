@@ -1,6 +1,7 @@
 import { Controller, Get, NotFoundException, Patch, Param, Body, ForbiddenException, Req } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -50,6 +51,14 @@ export class UsersController {
       message: `User role updated to ${updateUserRoleDto.role} successfully`,
       data: updatedUser,
     };
+  }
+
+  @Patch(':id/status')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  async updateStatus(@Param('id') id: string, @Body() dto: UpdateUserStatusDto, @CurrentUser() admin: { id: string }) {
+    if (id === admin.id) throw new ForbiddenException('You cannot change your own status');
+    return { data: await this.usersService.updateUserStatus(id, dto.status) };
   }
 
   @Patch(':id')
