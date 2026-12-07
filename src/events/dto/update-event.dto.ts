@@ -1,6 +1,12 @@
-import { IsOptional, IsString, IsNumber, IsBoolean, IsISO8601 } from 'class-validator';
+import { ArrayUnique, IsArray, IsOptional, IsString, IsNumber, IsBoolean, IsISO8601 } from 'class-validator';
 
 export class UpdateEventDto {
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsString({ each: true })
+  amenityIds?: string[];
+
   @IsOptional()
   @IsString()
   title?: string;
