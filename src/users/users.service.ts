@@ -75,7 +75,7 @@ export class UsersService {
     return this.excludePassword(user);
   }
 
-  async updateUser(userId: string, data: Partial<Pick<User, 'name' | 'email' | 'avatarUrl'>>): Promise<Omit<User, 'password'> | null> {
+  async updateUser(userId: string, data: Partial<Pick<User, 'name' | 'email' | 'avatarUrl' | 'bio'>>): Promise<Omit<User, 'password'> | null> {
     const user = await this.prisma.user.update({
       where: { id: userId },
       data,
@@ -87,7 +87,7 @@ export class UsersService {
   async updateUserStatus(userId: string, newStatus: 'ACTIVE' | 'SUSPENDED' | 'BANNED'): Promise<Omit<User, 'password'>> {
     const user = await this.prisma.user.update({
       where: { id: userId },
-      data: { status: newStatus } as any,
+      data: { status: newStatus },
     });
 
     return this.excludePassword(user);
