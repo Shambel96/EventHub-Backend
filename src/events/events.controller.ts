@@ -62,7 +62,7 @@ create(@CurrentUser() user, @Body() dto: CreateEventDto) {
   update(@Param('id') id: string, @Req() req, @Body() dto: UpdateEventDto) {
     const userId = req.user.id;
 
-    return this.eventsService.update(id, userId, dto);
+    return this.eventsService.update(id, userId, dto, req.user.role);
   }
 
   @Delete(':id')
@@ -70,6 +70,6 @@ create(@CurrentUser() user, @Body() dto: CreateEventDto) {
   remove(@Param('id') id: string, @Req() req) {
     const userId = req.user.id;
 
-    return this.eventsService.remove(id, userId);
+    return this.eventsService.remove(id, userId, req.user.role);
   }
 }
