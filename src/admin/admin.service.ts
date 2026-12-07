@@ -8,6 +8,7 @@ export class AdminService {
   async getDashboard() {
     const [users, events, totalUsers, totalEvents] = await Promise.all([
       this.prisma.user.findMany({
+        orderBy: { createdAt: 'desc' },
         select: {
           id: true,
           name: true,
@@ -33,7 +34,7 @@ export class AdminService {
           images: true,
           amenities: true,
         },
-        orderBy: { createdAt: 'asc' },
+        orderBy: { createdAt: 'desc' },
       }),
       this.prisma.user.count(),
       this.prisma.event.count(),
@@ -48,11 +49,11 @@ export class AdminService {
     };
 
     const eventsWithStatus = events.map((event) => {
-      const startDate = event.createdAt;
+      const startDate = event.startDate;
       const endDate =
-        event.duration > 0
-          ? new Date(startDate.getTime() + event.duration * 60 * 60 * 1000)
-          : null;
+        event.endDate ?? (startDate && event.duration > 0
+          ? new Date(startDate.getTime() + event.duration * 60 * 1000)
+          : null);
       let status: keyof typeof categorized = 'undated';
 
       if (!startDate) {
