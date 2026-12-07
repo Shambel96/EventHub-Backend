@@ -3,6 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateEventDto } from './dto/create-event.dto'; 
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { UpdateEventDto } from './dto/update-event.dto';
+import { Prisma } from '@prisma/client';
+import { EventPageQueryDto } from './dto/event-page-query.dto';
+
+const EVENTS_PER_PAGE = 20;
 
 @Injectable()
 export class EventsService {
@@ -31,6 +35,31 @@ export class EventsService {
       include: this.eventDetailsInclude,
       orderBy: { createdAt: 'desc' },
     });
+  }
+
+  async findPage(query: EventPageQueryDto) {
+    // Treat SQL LIKE wildcards as literal search characters.
+    const search = query.search?.trim().replace(/[\\%_]/g, '\\$&');
+    const textFilter = search ? { contains: search, mode: Prisma.QueryMode.insensitive } : undefined;
+    const where: Prisma.EventWhereInput = {
+      categoryId: query.categoryId?.trim() || undefined,
+      OR: textFilter ? [{ title: textFilter }, { description: textFilter }] : undefined,
+    };
+
+    return this.prisma.$transaction(async (transaction) => {
+      const total = await transaction.event.count({ where });
+      const totalPages = Math.ceil(total / EVENTS_PER_PAGE);
+      const page = Math.min(query.page, Math.max(1, totalPages));
+      const items = await transaction.event.findMany({
+        where,
+        include: this.eventDetailsInclude,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * EVENTS_PER_PAGE,
+        take: EVENTS_PER_PAGE,
+      });
+
+      return { items, total, totalPages, page, limit: EVENTS_PER_PAGE };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   }
 // find single event by id
   async findOne(id: string) {
