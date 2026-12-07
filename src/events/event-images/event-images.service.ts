@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UploadsService } from '../../uploads/uploads.service';
 
@@ -9,8 +9,8 @@ export class EventImagesService {
     private uploadsService: UploadsService,
   ) {}
 
-async uploadEventImages(eventId: string, userId: string, files: Express.Multer.File[]) {
-      await this.checkOwnership(eventId, userId);
+async uploadEventImages(eventId: string, userId: string, files: Express.Multer.File[], role?: string) {
+      await this.checkOwnership(eventId, userId, role);
 
   const savedImages: { id: string; url: string; isFeatured: boolean; eventId: string; }[] = [];
 
@@ -30,53 +30,47 @@ async uploadEventImages(eventId: string, userId: string, files: Express.Multer.F
 
   return savedImages;
 }
-async checkOwnership(eventId: string, userId: string) {
+async checkOwnership(eventId: string, userId: string, role?: string) {
   const event = await this.prisma.event.findUnique({
     where: { id: eventId },
   });
 
   if (!event) {
-    throw new Error('Event not found');
+    throw new NotFoundException('Event not found');
   }
 
-  if (event.creatorId !== userId) {
-    throw new Error('You are not allowed to modify this event');
+  if (event.creatorId !== userId && role !== 'ADMIN') {
+    throw new ForbiddenException('You are not allowed to modify this event');
   }
 
   return event;
 }
 
-async setFeaturedImage(imageId: string, userId: string) {
+async setFeaturedImage(imageId: string, userId: string, eventId: string, role?: string) {
   const image = await this.prisma.eventImage.findUnique({
     where: { id: imageId },
   });
 
-  if (!image) throw new Error('Image not found');
+  if (!image || image.eventId !== eventId) throw new NotFoundException('Image not found');
 
   // check ownership
-  await this.checkOwnership(image.eventId, userId);
+  await this.checkOwnership(eventId, userId, role);
 
-  // remove old featured
-  await this.prisma.eventImage.updateMany({
-    where: { eventId: image.eventId },
-    data: { isFeatured: false },
-  });
-
-  // set new one
-  return this.prisma.eventImage.update({
-    where: { id: imageId },
-    data: { isFeatured: true },
-  });
+  const [, featured] = await this.prisma.$transaction([
+    this.prisma.eventImage.updateMany({ where: { eventId }, data: { isFeatured: false } }),
+    this.prisma.eventImage.update({ where: { id: imageId }, data: { isFeatured: true } }),
+  ]);
+  return featured;
 }
 
-async deleteImage(imageId: string, userId: string) {
+async deleteImage(imageId: string, userId: string, eventId: string, role?: string) {
   const image = await this.prisma.eventImage.findUnique({
     where: { id: imageId },
   });
 
-  if (!image) throw new Error('Image not found');
+  if (!image || image.eventId !== eventId) throw new NotFoundException('Image not found');
 
-  await this.checkOwnership(image.eventId, userId);
+  await this.checkOwnership(eventId, userId, role);
 
   return this.prisma.eventImage.delete({
     where: { id: imageId },
