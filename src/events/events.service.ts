@@ -125,13 +125,29 @@ async update(eventId: string, userId: string, dto: UpdateEventDto, role?: string
   }
 
   const { amenityIds, ...fields } = dto;
+  const startDate = dto.startDate == null ? dto.startDate : new Date(dto.startDate);
+  const endDate = dto.endDate == null ? dto.endDate : new Date(dto.endDate);
+  let duration = dto.duration;
+
+  if (startDate !== undefined || endDate !== undefined) {
+    const start = startDate === undefined ? event.startDate : startDate;
+    const end = endDate === undefined ? event.endDate : endDate;
+    if (end && (!start || end <= start)) {
+      throw new BadRequestException('The end time must be after the start time.');
+    }
+    if (start && end) {
+      duration = Math.ceil((end.getTime() - start.getTime()) / 60_000);
+    }
+  }
+
   return this.prisma.event.update({
     where: { id: eventId },
     data: {
       ...fields,
+      duration,
       amenities: amenityIds && { deleteMany: {}, create: amenityIds.map(amenityId => ({ amenityId })) },
-      startDate: dto.startDate ? new Date(dto.startDate) : dto.startDate,
-      endDate: dto.endDate ? new Date(dto.endDate) : dto.endDate,
+      startDate,
+      endDate,
     },
     include: this.eventDetailsInclude,
   });

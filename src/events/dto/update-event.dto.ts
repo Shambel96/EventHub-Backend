@@ -21,7 +21,7 @@ export class UpdateEventDto {
 
   @IsOptional()
   @IsString()
-  location?: string;
+  location?: string | null;
 
   @IsOptional()
   @IsBoolean()
@@ -29,7 +29,7 @@ export class UpdateEventDto {
 
   @IsOptional()
   @IsNumber()
-  price?: number;
+  price?: number | null;
 
   @IsOptional()
   @IsString()
@@ -37,9 +37,9 @@ export class UpdateEventDto {
 
   @IsOptional()
   @IsISO8601()
-  startDate?: string;
+  startDate?: string | null;
 
   @IsOptional()
   @IsISO8601()
-  endDate?: string;
+  endDate?: string | null;
 }
