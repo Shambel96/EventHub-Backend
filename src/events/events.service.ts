@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEventDto } from './dto/create-event.dto'; 
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { UpdateEventDto } from './dto/update-event.dto';
 import { Prisma } from '@prisma/client';
 import { EventPageQueryDto } from './dto/event-page-query.dto';
+import { getEventStatus } from './event-status';
 
 const EVENTS_PER_PAGE = 20;
 
@@ -83,6 +84,76 @@ export class EventsService {
       include: this.eventDetailsInclude,
       orderBy: { createdAt: 'desc' },
     });
+  }
+
+  async findTickets(userId: string) {
+    const now = new Date();
+    const tickets = await this.prisma.eventTicket.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        code: true,
+        checkedInAt: true,
+        event: {
+          select: {
+            id: true, title: true, location: true,
+            startDate: true, endDate: true, duration: true,
+          },
+        },
+      },
+    });
+    return tickets.map(ticket => ({ ...ticket, status: getEventStatus(ticket.event, now) }));
+  }
+
+  findTicket(eventId: string, userId: string) {
+    return this.prisma.eventTicket.findUnique({
+      where: { userId_eventId: { userId, eventId } },
+      select: { code: true, checkedInAt: true },
+    });
+  }
+
+  async reserveTicket(eventId: string, userId: string) {
+    return this.prisma.$transaction(async (transaction) => {
+      const where = { userId_eventId: { userId, eventId } };
+      const select = { code: true, checkedInAt: true };
+      const existing = await transaction.eventTicket.findUnique({ where, select });
+      if (existing) return existing;
+
+      const event = await transaction.event.findUnique({ where: { id: eventId } });
+      if (!event) throw new NotFoundException('Event not found.');
+      if (event.isPaid) throw new BadRequestException('Paid ticket checkout is unavailable.');
+      const status = getEventStatus(event, new Date());
+      if (status === 'undated' || status === 'past') {
+        throw new BadRequestException('Registration is closed for this event.');
+      }
+
+      await transaction.eventTicket.createMany({
+        data: { userId, eventId },
+        skipDuplicates: true,
+      });
+      return transaction.eventTicket.findUniqueOrThrow({ where, select });
+    });
+  }
+
+  async checkIn(eventId: string, code: string, ownerId: string) {
+    const now = new Date();
+    const event = await this.prisma.event.findUnique({ where: { id: eventId } });
+    if (!event) throw new NotFoundException('Event not found.');
+    if (event.creatorId !== ownerId) throw new ForbiddenException('Only the event organizer can check in tickets.');
+    if (getEventStatus(event, now) !== 'ongoing') {
+      throw new BadRequestException('Check-in is open while the event is ongoing.');
+    }
+
+    const { count } = await this.prisma.eventTicket.updateMany({
+      where: { code, eventId, checkedInAt: null, event: { creatorId: ownerId } },
+      data: { checkedInAt: now },
+    });
+    const ticket = await this.prisma.eventTicket.findFirst({
+      where: { code, eventId, event: { creatorId: ownerId } },
+      select: { checkedInAt: true, user: { select: { name: true } } },
+    });
+    if (!ticket) throw new NotFoundException('No ticket with that code was found for this event.');
+    return { ...ticket, alreadyCheckedIn: count === 0 };
   }
 async create(userId: string, dto: CreateEventDto) {
   const user = await this.prisma.user.findUnique({

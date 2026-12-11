@@ -15,6 +15,7 @@ import { EventsService } from './events.service';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
 import { EventPageQueryDto } from './dto/event-page-query.dto';
+import { CheckInTicketDto } from './dto/check-in-ticket.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import {Public} from '../common/decorators/public.decorator';
@@ -39,6 +40,37 @@ export class EventsController {
     const count = await this.eventsService.count();
     return { total: count };
   }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('mine')
+  findMine(@CurrentUser() user: { id: string }) {
+    return this.eventsService.findByCreator(user.id);
+  }
+
+  @Get('tickets')
+  findMyTickets(@CurrentUser() user: { id: string }) {
+    return this.eventsService.findTickets(user.id);
+  }
+
+  @Get(':id/ticket')
+  findMyTicket(@Param('id') id: string, @CurrentUser() user: { id: string }) {
+    return this.eventsService.findTicket(id, user.id);
+  }
+
+  @Post(':id/ticket')
+  reserveTicket(@Param('id') id: string, @CurrentUser() user: { id: string }) {
+    return this.eventsService.reserveTicket(id, user.id);
+  }
+
+  @Post(':id/tickets/check-in')
+  checkIn(
+    @Param('id') id: string,
+    @Body() { code }: CheckInTicketDto,
+    @CurrentUser() user: { id: string },
+  ) {
+    return this.eventsService.checkIn(id, code.toLowerCase(), user.id);
+  }
+
 // get single event by id
   @Public()
   @Get(':id')

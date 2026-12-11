@@ -24,6 +24,7 @@ model User {
   bookmarks     Bookmark[]
   comments      Comment[]
   ratings       Rating[]
+  tickets       EventTicket[]
   passwordResetTokens PasswordResetToken[]
 
   createdAt DateTime @default(now())
@@ -83,6 +84,7 @@ model Event {
   bookmarks  Bookmark[]
   comments   Comment[]
   ratings    Rating[]
+  tickets    EventTicket[]
 
   startDate DateTime?
   endDate   DateTime?
@@ -95,6 +97,21 @@ model Event {
   @@index([avgRating])
   @@index([createdAt])
   @@map("events")
+}
+
+model EventTicket {
+  code        String    @id @default(uuid())
+  userId      String
+  eventId     String
+  createdAt   DateTime  @default(now())
+  checkedInAt DateTime?
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventId])
+  @@index([eventId])
+  @@map("event_tickets")
 }
 
 model EventStep {
